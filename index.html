@@ -2,6 +2,40 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<script>
+/* v5 safety net: runs before everything else and does not depend on the main script */
+(function () {
+  var V = 'v5'; window.__V = V;
+  function box(m) { try { var d = document.getElementById('dbg'); if (!d) { d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#7c2d12;color:#fff;border:1px solid #fb923c;border-radius:10px;padding:10px 12px;font:12px/1.5 monospace;white-space:pre-wrap;word-break:break-word'; (document.body || document.documentElement).appendChild(d); } d.textContent += m + '\n'; } catch (e) {} }
+  window.__box = box;
+  addEventListener('error', function (e) { box('JS error: ' + (e.message || '') + ' (line ' + (e.lineno || '?') + ')'); });
+  addEventListener('unhandledrejection', function (e) { box('Promise error: ' + ((e.reason && e.reason.message) || e.reason)); });
+  /* once per version: remove old service workers and caches that may serve an outdated copy */
+  try {
+    if (localStorage.getItem('gz_ver') !== V) {
+      localStorage.setItem('gz_ver', V);
+      var jobs = [];
+      if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) jobs.push(navigator.serviceWorker.getRegistrations().then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); }));
+      if (window.caches && caches.keys) jobs.push(caches.keys().then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); }));
+      Promise.all(jobs).then(function () { location.reload(); }, function () {});
+    }
+  } catch (e) {}
+  setTimeout(function () { if (!window.__boot) box('The app script did not start (' + V + '). Please send a screenshot of this box.'); }, 5000);
+})();
+/* GitHub login settings + Connect button (kept here so the button works on its own) */
+const GH_CLIENT_ID = 'Ov23liyAMYYbO7zZyBHG';
+const GH_AUTH_PROXY = 'https://zipup-auth.hakarjuwel.workers.dev';
+const GH_SCOPE = 'repo';
+const redirUri = () => location.origin + location.pathname;
+function ghGo() {
+  var er = document.getElementById('lerr');
+  if (!GH_CLIENT_ID || !GH_AUTH_PROXY) { er.textContent = 'Connect with GitHub is not set up yet. Use a token for now.'; return; }
+  var s;
+  try { var a = new Uint8Array(16); crypto.getRandomValues(a); s = Array.prototype.map.call(a, function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); sessionStorage.setItem('gz_state', s); }
+  catch (e) { er.textContent = 'This browser blocks storage. Use a token instead.'; return; }
+  location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: GH_CLIENT_ID, scope: GH_SCOPE, state: s, redirect_uri: redirUri() });
+}
+</script>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>github-zip-up</title>
 <link rel="manifest" href="manifest.json">
@@ -263,7 +297,7 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
   <div class="lmode" id="lmode"><button type="button" data-lm="gh">🐙 Connect with GitHub</button><button type="button" data-lm="tok">🔑 Use a token</button></div>
 
   <div class="lpanel" id="pGh">
-    <button type="button" class="ghbtn" id="ghconnect"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Continue with GitHub</span></button>
+    <button type="button" class="ghbtn" id="ghconnect" onclick="ghGo()"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Continue with GitHub</span></button>
     <p class="ghnote">✅ <b>No token needed.</b> You will go to GitHub, press Authorize once, and come straight back here, logged in.</p>
     <div class="stepper"><div><b>1</b>Tap Continue</div><div><b>2</b>Authorize on GitHub</div><div><b>3</b>Push files</div></div>
   </div>
@@ -277,6 +311,7 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
   </div>
 
   <p id="lerr" class="err-t"></p>
+  <div class="mini-c" id="ver"></div><script>document.getElementById("ver").textContent="version "+window.__V;</script>
   <p class="mono" style="font-size:10px;color:var(--mut)">🔐 Your login is saved only in this browser, so you log in once. Log out to remove it.</p>
   <div style="margin-top:16px"><img class="jimg" src="https://i.imgur.com/pAv2xEd.jpeg" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span class="credit"><small>crafted by</small><b class="grad" style="font-weight:400">乛 M𝆠፝֟R ཐི༏ཋྀ JU𝆠፝֟W𝆠፝֟ELꜛཐི༏ཋྀ࿐</b></span></div>
 </section>
@@ -352,6 +387,7 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
 <div id="status" class="hide"></div>
 
 <script>
+window.__boot = 1;
 /* ===== "Connect with GitHub" setup (no-token login) =====
    1) GitHub → Settings → Developer settings → OAuth Apps → New OAuth App
       Homepage URL + Authorization callback URL = the exact address of THIS page.
@@ -359,9 +395,6 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
    3) GitHub needs a secret to turn the login code into a token, and a secret must never sit in a web page.
       So deploy the tiny proxy (Cloudflare Worker) from the notes and paste its URL as GH_AUTH_PROXY.
    While these two are empty, the Connect button explains what is missing and the token login still works. */
-const GH_CLIENT_ID = 'Ov23liyAMYYbO7zZyBHG';
-const GH_AUTH_PROXY = 'https://zipup-auth.hakarjuwel.workers.dev';
-const GH_SCOPE = 'repo';
 
 /* ===== Core: সব GitHub API কল gh() দিয়ে যায় ===== */
 const API = 'https://api.github.com';
@@ -438,15 +471,15 @@ function bgRun() {
     D.forEach((y, i) => { x.fillText(ch[Math.random() * ch.length | 0], i * fs, y * fs); D[i] = y * fs > H && Math.random() > .975 ? 0 : y + 1; });
   }, 55);
 }
-addEventListener('resize', bgRun); bgRun();
+addEventListener('resize', bgRun); try { bgRun(); } catch (e) {}
 try { pins = new Set(JSON.parse(store.get('gz_pins') || '[]')); } catch (e) {}
 
 /* ===== Animated logo ===== */
 const LOGO = '<svg class="gl" viewBox="0 0 100 100"><circle class="ring" cx="50" cy="50" r="47" fill="none" stroke-width="2" stroke-dasharray="6 8" stroke-linecap="round" style="stroke:var(--ac2)"/><circle cx="50" cy="50" r="40" stroke-width="2.5" style="fill:#08122b;stroke:var(--ac)"/><path transform="translate(22 22) scale(3.5)" style="fill:var(--ac)" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>';
-document.querySelectorAll('.scene').forEach(e => e.innerHTML = LOGO);
+try { document.querySelectorAll('.scene').forEach(e => e.innerHTML = LOGO);
 wave($('ltitle'), 'github-zip-up');
 typer($('tw'), ['$ unzip repo.zip && git push', '> uploads that never give up_', '// your repos, your rules']);
-typer($('tw2'), ['$ drop zip --push', '> interrupted? auto-resume()', '// same file twice? skipped']);
+typer($('tw2'), ['$ drop zip --push', '> interrupted? auto-resume()', '// same file twice? skipped']); } catch (e) {}
 
 /* ===== Login: two ways (Connect with GitHub | Token) ===== */
 function setLM(m) {
@@ -472,13 +505,6 @@ $('tok').onkeydown = e => { if (e.key === 'Enter') connect($('tok').value); };
 $('eye').onclick = () => { const t = $('tok'); t.type = t.type === 'password' ? 'text' : 'password'; };
 
 /* Connect with GitHub: send the person to GitHub, then finish when GitHub sends them back with ?code= */
-const redirUri = () => location.origin + location.pathname;
-$('ghconnect').onclick = () => {
-  const er = $('lerr');
-  if (!GH_CLIENT_ID || !GH_AUTH_PROXY) { er.textContent = '⚙️ "Connect with GitHub" is not set up yet. Add GH_CLIENT_ID and GH_AUTH_PROXY at the top of the script. Until then, use a token.'; return; }
-  let s; try { const a = new Uint8Array(16); crypto.getRandomValues(a); s = [...a].map(x => x.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('gz_state', s); } catch (e) { er.textContent = 'This browser blocks storage. Use a token instead.'; return; }
-  location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: GH_CLIENT_ID, scope: GH_SCOPE, state: s, redirect_uri: redirUri() });
-};
 async function oauthReturn() {
   const q = new URLSearchParams(location.search), code = q.get('code'), s = q.get('state'), er = q.get('error');
   if (!code && !er) return false;
@@ -1132,13 +1158,4 @@ async function loadCol() {
 $('colL').onclick = async e => { const b = e.target.closest('[data-rc]'); if (!b || !confirm('Remove ' + b.dataset.rc + '?')) return; try { await gh(`/repos/${repo}/collaborators/${encodeURIComponent(b.dataset.rc)}`, { method: 'DELETE' }); loadCol(); } catch (er) { say(er.message, true); } };
 $('colgo').onclick = async () => { const u = $('colN').value.trim(); if (!u) return; try { await gh(`/repos/${repo}/collaborators/${encodeURIComponent(u)}`, { method: 'PUT', body: JSON.stringify({ permission: 'push' }) }); $('colN').value = ''; say('Invite sent to ' + u); loadCol(); } catch (e) { say(e.message, true); } };
 const SL = ['full_name', 'name', 'private', 'fork', 'language', 'default_branch', 'pushed_at', 'updated_at', 'stargazers_count', 'forks_count', 'description', 'topics', 'html_url', 'clone_url', 'size', 'created_at'];
-function cacheRepos() { store.set('gz_cache', JSON.stringify({ login: me.login, avatar: me.avatar_url, repos: allRepos.map(r => Object.fromEntries(SL.map(k => [k, r[k]]))) })); }
-function offlineView() {
-  let c; try { c = JSON.parse(store.get('gz_cache')); } catch (e) {} if (!c) return false;
-  me = { login: c.login, avatar_url: c.avatar }; allRepos = c.repos; show('login', false); show('app'); show('off'); $('avi').src = c.avatar; wave($('hello'), '@' + c.login); renderStats(); return true;
-}
-addEventListener('online', () => { if (token && !$('off').classList.contains('hide')) { show('off', false); connect(token); } });
-let dip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; show('inst'); });
-$('inst').onclick = () => { if (dip) { dip.prompt(); dip = null; show('inst', false); } };
-if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const BN = { 'What is this?': 'এটা কী?', 'github-zip-up is a simple web tool to upload ZIP files to GitHub and manage your repositories from your phone or browser. No git commands, no installs.': 'github-zip-up একটা সহজ ওয়েব টুল। ফোন বা ব্রাউজার থেকেই GitHub-এ ZIP ফাইল আপলোড করা ও repo পরিচালনা করা যায়। কোনো git কমান্ড বা ইনস্টল লাগে না।', '📦 Upload a ZIP and it unpacks straight into your repo': '📦 ZIP দিলে সরাসরি repo-তে খুলে বসে যায়', '⚡ Fast uploads that resume by themselves if your internet drops': '⚡ দ্রুত আপলোড, নেট গেলে নিজে থেকে আবার চলে', '🖼️ Edit, rename, delete files, upload images and whole folders': '🖼️ ফাইল এডিট, নাম বদল, ডিলিট, ছবি ও পুরো ফোল্ডার আপলোড', '🔐 Your token never leaves your browser': '🔐 আপনার টোকেন ব্রাউজারের বাইরে যায় না', 'Access token': 'অ্যাক্সেস টোকেন', '🔑 Create Token ↗': '🔑 টোকেন তৈরি করুন ↗', '🚀 Log in now': '🚀 লগ ইন নাও', '🔄 Reload': '🔄 রিলোড', '⏳ Uploading…': '⏳ আপলোড হচ্ছে…', '⏳ Reading ZIP…': '⏳ ZIP পড়া হচ্ছে…', 'Create token': 'টোকেন তৈরি করুন', '🔑 Please create a token first, then paste it above.': '🔑 আগে টোকেন তৈরি করুন, তারপর ওপরে পেস্ট করুন।', 'Past
+function cacheRepos() { store.set('gz_cache', JSON.stringify({ login
