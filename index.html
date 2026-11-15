@@ -223,11 +223,22 @@ label.l::before{content:"$ ";color:var(--ac2)}
 @keyframes gopulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 color-mix(in srgb,var(--ac) 55%,transparent)}50%{transform:scale(1.03);box-shadow:0 0 28px 4px color-mix(in srgb,var(--ac) 55%,transparent)}}
 @keyframes sweep{0%{left:-60%}60%,100%{left:130%}}
 
+/* ===== Login method switch: two options side by side (Connect with GitHub | Token) ===== */
+.lmode{display:flex;gap:8px;margin:6px 0 4px;padding:4px;border:1px solid var(--bd);border-radius:12px;background:rgba(0,0,0,.35)}
+.lmode button{flex:1;border:0;background:none;padding:10px 6px;border-radius:9px;font-weight:700;font-size:12px}
+.lmode button.on{background:linear-gradient(135deg,var(--ac),var(--vi));color:#fff}
+.lpanel{animation:pop .25s}
+.ghbtn{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;margin-top:14px;padding:14px 12px;border-radius:10px;font-size:15px;font-weight:700;background:#24292f;border:1px solid #6e7681;color:#fff;text-shadow:none!important}
+.ghbtn:hover{background:#2f353d;border-color:#fff}
+.ghbtn svg{width:26px;height:26px;fill:#fff;flex:none;filter:none}
+.ghnote{font-size:11px;color:var(--mut);margin:10px 0 0;text-align:left}
+.ghnote b{color:var(--ac2)}
+
 /* ===== 3D text: layered extrusion shadows ===== */
 /* big headings: thick extrude + soft glow */
 #login h1,.hero h2{text-shadow:0 1px 0 #1e6fb8,0 2px 0 #19599a,0 3px 0 #134680,0 4px 0 #0e3566,0 5px 0 #0a2850,0 9px 12px rgba(0,0,0,.65),0 0 24px rgba(56,189,248,.35)}
 /* medium / small text: light extrude */
-.rh h2,.dw b,.tile b,.rc b,.mh b,.sec,.stepper div,#tabs button.on,button.pri,.tokbtn,#connect,#seg button.on,.agrid button,label.l,.about b,.crumb,.drop b{text-shadow:0 1px 0 rgba(10,47,102,.95),0 2px 0 rgba(8,37,82,.9),0 3px 4px rgba(0,0,0,.55)}
+.rh h2,.dw b,.tile b,.rc b,.mh b,.sec,.stepper div,#tabs button.on,button.pri,.tokbtn,#connect,#seg button.on,.agrid button,label.l,.about b,.crumb,.drop b,.lmode button.on{text-shadow:0 1px 0 rgba(10,47,102,.95),0 2px 0 rgba(8,37,82,.9),0 3px 4px rgba(0,0,0,.55)}
 .tile b{font-family:"Orbitron","Space Mono",monospace;font-weight:900;font-size:17px}
 .rc b,.rh h2,.mh b{font-family:"Orbitron","Space Mono","Hind Siliguri",monospace;font-weight:700;letter-spacing:.02em}
 /* gradient text can't carry text-shadow, so it gets stacked drop-shadows instead */
@@ -247,13 +258,26 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
   <h1 class="disp" id="ltitle"></h1>
   <div class="tagl mono"><span id="tw"></span><span class="cur"></span></div>
   <div class="about"><b>What is this?</b><p>github-zip-up is a simple web tool to upload ZIP files to GitHub and manage your repositories from your phone or browser. No git commands, no installs.</p><ul><li>📦 Upload a ZIP and it unpacks straight into your repo</li><li>⚡ Fast uploads that resume by themselves if your internet drops</li><li>🖼️ Edit, rename, delete files, upload images and whole folders</li><li>🔐 Your token never leaves your browser</li></ul></div>
-  <label class="l" for="tok">Access token</label>
-  <div class="pw"><input id="tok" type="password" autocomplete="off" placeholder="ghp_••••••••••••••••"><button id="eye" type="button">👁</button></div>
-  <p style="text-align:center;margin:14px 0 8px"><a class="tokbtn" href="https://github.com/settings/tokens/new?scopes=repo&description=github-zip-up" target="_blank" rel="noopener">🔑 Create Token ↗</a></p>
-  <button class="pri" id="connect" style="width:100%;margin-top:6px">🚀 Log in now</button>
+
+  <!-- two ways to log in, one on each side -->
+  <div class="lmode" id="lmode"><button type="button" data-lm="gh">🐙 Connect with GitHub</button><button type="button" data-lm="tok">🔑 Use a token</button></div>
+
+  <div class="lpanel" id="pGh">
+    <button type="button" class="ghbtn" id="ghconnect"><svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span>Continue with GitHub</span></button>
+    <p class="ghnote">✅ <b>No token needed.</b> You will go to GitHub, press Authorize once, and come straight back here, logged in.</p>
+    <div class="stepper"><div><b>1</b>Tap Continue</div><div><b>2</b>Authorize on GitHub</div><div><b>3</b>Push files</div></div>
+  </div>
+
+  <div class="lpanel hide" id="pTok">
+    <label class="l" for="tok">Access token</label>
+    <div class="pw"><input id="tok" type="password" autocomplete="off" placeholder="ghp_••••••••••••••••"><button id="eye" type="button">👁</button></div>
+    <p style="text-align:center;margin:14px 0 8px"><a class="tokbtn" href="https://github.com/settings/tokens/new?scopes=repo&description=github-zip-up" target="_blank" rel="noopener">🔑 Create Token ↗</a></p>
+    <button class="pri" id="connect" style="width:100%;margin-top:6px">🚀 Log in now</button>
+    <div class="stepper"><div><b>1</b>Create token</div><div><b>2</b>Paste it above</div><div><b>3</b>Push files</div></div>
+  </div>
+
   <p id="lerr" class="err-t"></p>
-  <div class="stepper"><div><b>1</b>Create token</div><div><b>2</b>Paste it above</div><div><b>3</b>Push files</div></div>
-  <p class="mono" style="font-size:10px;color:var(--mut)">🔐 Token is saved only in this browser, so you log in once. Log out to remove it.</p>
+  <p class="mono" style="font-size:10px;color:var(--mut)">🔐 Your login is saved only in this browser, so you log in once. Log out to remove it.</p>
   <div style="margin-top:16px"><img class="jimg" src="https://i.imgur.com/pAv2xEd.jpeg" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span class="credit"><small>crafted by</small><b class="grad" style="font-weight:400">乛 M𝆠፝֟R ཐི༏ཋྀ JU𝆠፝֟W𝆠፝֟ELꜛཐི༏ཋྀ࿐</b></span></div>
 </section>
 
@@ -329,6 +353,17 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
+/* ===== "Connect with GitHub" setup (no-token login) =====
+   1) GitHub → Settings → Developer settings → OAuth Apps → New OAuth App
+      Homepage URL + Authorization callback URL = the exact address of THIS page.
+   2) Paste the Client ID below.
+   3) GitHub needs a secret to turn the login code into a token, and a secret must never sit in a web page.
+      So deploy the tiny proxy (Cloudflare Worker) from the notes and paste its URL as GH_AUTH_PROXY.
+   While these two are empty, the Connect button explains what is missing and the token login still works. */
+const GH_CLIENT_ID = 'Ov23liyAMYYbO7zZyBHG';
+const GH_AUTH_PROXY = 'https://zipup-auth.hakarjuwel.workers.dev';
+const GH_SCOPE = 'repo';
+
 /* ===== Core: সব GitHub API কল gh() দিয়ে যায় ===== */
 const API = 'https://api.github.com';
 let token = '', me = null, allRepos = [], repo = null, branch = '', path = '', cur = [], sel = new Set(), selMode = false, editSha = null, busy = false, cancel = false, pend = null, upMode = 'zip', fv = 'all', lang = '', tab = 'files', pins = new Set(), reading = false;
@@ -351,6 +386,7 @@ const mb = n => Math.max(0.01, n / 1048576).toFixed(2) + ' MB';
 function recUndo(b, a, m) { store.set('gz_undo', JSON.stringify({ repo, branch, before: b, after: a, msg: m })); }
 async function gh(url, opt = {}) {
   const r = await fetch(url.startsWith('http') ? url : API + url, { ...opt, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
+  if (r.status === 401 && token) { store.set('gm_token', ''); say('Login ended (revoked or suspended). Please connect again.', true); setTimeout(() => location.reload(), 2200); }
   if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || 'Request failed (' + r.status + ')'); }
   return r.status === 204 ? null : r.json();
 }
@@ -402,7 +438,15 @@ wave($('ltitle'), 'github-zip-up');
 typer($('tw'), ['$ unzip repo.zip && git push', '> uploads that never give up_', '// your repos, your rules']);
 typer($('tw2'), ['$ drop zip --push', '> interrupted? auto-resume()', '// same file twice? skipped']);
 
-/* ===== Login ===== */
+/* ===== Login: two ways (Connect with GitHub | Token) ===== */
+function setLM(m) {
+  store.set('gz_lm', m);
+  document.querySelectorAll('#lmode button').forEach(b => b.classList.toggle('on', b.dataset.lm === m));
+  show('pGh', m === 'gh'); show('pTok', m === 'tok'); $('lerr').textContent = '';
+}
+$('lmode').onclick = e => { const b = e.target.closest('button'); if (b) setLM(b.dataset.lm); };
+setLM(store.get('gz_lm') === 'tok' ? 'tok' : 'gh');
+
 async function connect(t) {
   token = t.trim(); $('lerr').textContent = '';
   if (!token) { $('lerr').textContent = '🔑 Please create a token first, then paste it above.'; return; }
@@ -416,6 +460,32 @@ async function connect(t) {
 $('connect').onclick = () => connect($('tok').value);
 $('tok').onkeydown = e => { if (e.key === 'Enter') connect($('tok').value); };
 $('eye').onclick = () => { const t = $('tok'); t.type = t.type === 'password' ? 'text' : 'password'; };
+
+/* Connect with GitHub: send the person to GitHub, then finish when GitHub sends them back with ?code= */
+const redirUri = () => location.origin + location.pathname;
+$('ghconnect').onclick = () => {
+  const er = $('lerr');
+  if (!GH_CLIENT_ID || !GH_AUTH_PROXY) { er.textContent = '⚙️ "Connect with GitHub" is not set up yet. Add GH_CLIENT_ID and GH_AUTH_PROXY at the top of the script. Until then, use a token.'; return; }
+  let s; try { const a = new Uint8Array(16); crypto.getRandomValues(a); s = [...a].map(x => x.toString(16).padStart(2, '0')).join(''); sessionStorage.setItem('gz_state', s); } catch (e) { er.textContent = 'This browser blocks storage. Use a token instead.'; return; }
+  location.href = 'https://github.com/login/oauth/authorize?' + new URLSearchParams({ client_id: GH_CLIENT_ID, scope: GH_SCOPE, state: s, redirect_uri: redirUri() });
+};
+async function oauthReturn() {
+  const q = new URLSearchParams(location.search), code = q.get('code'), s = q.get('state'), er = q.get('error');
+  if (!code && !er) return false;
+  history.replaceState(null, '', location.pathname);
+  let want = null; try { want = sessionStorage.getItem('gz_state'); sessionStorage.removeItem('gz_state'); } catch (e) {}
+  if (er) { $('lerr').textContent = 'GitHub login was cancelled.'; return true; }
+  if (!want || want !== s) { $('lerr').textContent = 'Login check failed. Please try again.'; return true; }
+  $('lerr').textContent = '⏳ Connecting to GitHub…';
+  try {
+    const r = await fetch(GH_AUTH_PROXY, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, redirect_uri: redirUri() }) });
+    const j = await r.json().catch(() => ({}));
+    if (!j.access_token) throw new Error(j.error_description || j.error || 'No token received');
+    await connect(j.access_token);
+  } catch (e) { $('lerr').textContent = 'Could not connect: ' + e.message; }
+  return true;
+}
+
 $('logout').onclick = () => { try { localStorage.removeItem('gm_token'); sessionStorage.removeItem('gm_token'); } catch (e) {} location.reload(); };
 $('refresh').onclick = () => { show('menu', false); loadRepos(); };
 $('av').onclick = e => { e.stopPropagation(); $('menu').classList.toggle('hide'); };
@@ -1061,29 +1131,4 @@ addEventListener('online', () => { if (token && !$('off').classList.contains('hi
 let dip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; show('inst'); });
 $('inst').onclick = () => { if (dip) { dip.prompt(); dip = null; show('inst', false); } };
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const BN = { 'What is this?': 'এটা কী?', 'github-zip-up is a simple web tool to upload ZIP files to GitHub and manage your repositories from your phone or browser. No git commands, no installs.': 'github-zip-up একটা সহজ ওয়েব টুল। ফোন বা ব্রাউজার থেকেই GitHub-এ ZIP ফাইল আপলোড করা ও repo পরিচালনা করা যায়। কোনো git কমান্ড বা ইনস্টল লাগে না।', '📦 Upload a ZIP and it unpacks straight into your repo': '📦 ZIP দিলে সরাসরি repo-তে খুলে বসে যায়', '⚡ Fast uploads that resume by themselves if your internet drops': '⚡ দ্রুত আপলোড, নেট গেলে নিজে থেকে আবার চলে', '🖼️ Edit, rename, delete files, upload images and whole folders': '🖼️ ফাইল এডিট, নাম বদল, ডিলিট, ছবি ও পুরো ফোল্ডার আপলোড', '🔐 Your token never leaves your browser': '🔐 আপনার টোকেন ব্রাউজারের বাইরে যায় না', 'Access token': 'অ্যাক্সেস টোকেন', '🔑 Create Token ↗': '🔑 টোকেন তৈরি করুন ↗', '🚀 Log in now': '🚀 লগ ইন নাও', '🔄 Reload': '🔄 রিলোড', '⏳ Uploading…': '⏳ আপলোড হচ্ছে…', '⏳ Reading ZIP…': '⏳ ZIP পড়া হচ্ছে…', 'Create token': 'টোকেন তৈরি করুন', '🔑 Please create a token first, then paste it above.': '🔑 আগে টোকেন তৈরি করুন, তারপর ওপরে পেস্ট করুন।', 'Paste it above': 'ওপরে পেস্ট করুন', 'Push files': 'ফাইল পাঠান', '🔐 Token is saved only in this browser, so you log in once. Log out to remove it.': '🔐 টোকেন শুধু এই ব্রাউজারে সেভ থাকে, একবারই লগ ইন করতে হবে। লগ আউট করলে মুছে যায়।', '↻ Refresh': '↻ রিফ্রেশ', '⎋ Log out': '⎋ লগ আউট', '📲 Install app': '📲 অ্যাপ ইনস্টল', '📴 Offline — showing your saved repo list': '📴 অফলাইন — সংরক্ষিত তালিকা দেখাচ্ছে', 'Hey': 'হ্যালো', '＋ Create repo': '＋ নতুন repo', '🍴 Fork / ⭐ Star': '🍴 ফর্ক / ⭐ স্টার', '🕘 Upload log': '🕘 আপলোড লগ', 'Languages': 'ভাষা', 'tap to filter': 'চাপলে ফিল্টার', 'Your repos': 'আপনার repo', 'All': 'সব', '🌐 Public': '🌐 পাবলিক', '🔒 Private': '🔒 প্রাইভেট', '🍴 Forks': '🍴 ফর্ক', 'Latest': 'নতুন', 'Stars': 'স্টার', '📁 Repos': '📁 repo', '⭐ Stars': '⭐ স্টার', '🗜️ Upload ZIP': '🗜️ ZIP আপলোড', 'Files': 'ফাইল', 'Issues': 'ইস্যু', 'History': 'ইতিহাস', 'Info': 'তথ্য', 'Tip: drop files or a ZIP onto the list.': 'টিপ: ফাইল বা ZIP এখানে ড্রপ করুন।', 'What do you want to do?': 'কী করতে চান?', 'Upload ZIP': 'ZIP আপলোড', 'Upload files': 'ফাইল আপলোড', 'Upload folder': 'ফোল্ডার আপলোড', 'New file': 'নতুন ফাইল', 'New folder': 'নতুন ফোল্ডার', 'Download ZIP': 'ZIP ডাউনলোড', 'Select': 'সিলেক্ট', 'Select all': 'সব সিলেক্ট', 'Cancel': 'বাতিল', 'Create': 'তৈরি করুন', 'Save': 'সেভ', 'Close': 'বন্ধ', 'Copy': 'কপি', 'Save to GitHub': 'GitHub-এ সেভ করুন', '🎨 Colors': '🎨 রঙিন', '👁 Preview': '👁 প্রিভিউ', 'Loading…': 'লোড হচ্ছে…', 'No issues': 'কোনো ইস্যু নেই', '＋ New issue': '＋ নতুন ইস্যু', 'Reopen': 'আবার খুলুন', '📋 Copy clone URL': '📋 clone লিংক কপি', '↗ Open on GitHub': '↗ GitHub-এ খুলুন', '📘 Edit README': '📘 README এডিট', '👥 Collaborators': '👥 সহযোগী', 'Collaborators': 'সহযোগী', 'New issue': 'নতুন ইস্যু', '＋ Invite': '＋ আমন্ত্রণ', 'Delete': 'ডিলিট', 'Done': 'শেষ', 'Create repo': 'নতুন repo', 'crafted by': 'তৈরি করেছেন', '⬇ Download repo ZIP': '⬇ repo ZIP ডাউনলোড', 'Save details': 'বিবরণ সেভ', '🌿 Branches': '🌿 ব্রাঞ্চ', 'Smart match: update files with the same name': 'স্মার্ট ম্যাচ: একই নামের ফাইল আপডেট করুন', 'Select your ZIP': 'আপনার ZIP বাছুন', 'Select your files': 'আপনার ফাইল বাছুন', 'Select your folder': 'আপনার ফোল্ডার বাছুন', '⬆ Upload ZIP now': '⬆ ZIP আপলোড নাও', '⬆ Upload now': '⬆ আপলোড নাও', '↩ Undo last change': '↩ শেষ পরিবর্তন ফেরত', '📊 Biggest files': '📊 সবচেয়ে বড় ফাইল', '↻ Rotate': '↻ ঘোরান', '↺ Reset': '↺ রিসেট', '💾 Save': '💾 সেভ', 'Back': 'পিছনে' };
-const BNP = { '🔎 Search every file in this repo…': '🔎 এই repo-র সব ফাইলে খুঁজুন…' };
-const orig = new WeakMap(); let lg = store.get('gz_lg') === 'bn' ? 'bn' : 'en', trBusy = false;
-const tx = o => { const t = o.trim(); return lg === 'bn' && BN[t] ? o.replace(t, BN[t]) : o; };
-function tr(root) {
-  if (trBusy) return; trBusy = true;
-  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT); let n;
-  while ((n = w.nextNode())) {
-    if (/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) continue;
-    let o = orig.get(n); if (o === undefined || (n.nodeValue !== o && n.nodeValue !== tx(o))) { o = n.nodeValue; orig.set(n, o); }
-    const v = tx(o); if (n.nodeValue !== v) n.nodeValue = v;
-  }
-  document.querySelectorAll('[placeholder]').forEach(el => { if (el.dataset.ph === undefined) el.dataset.ph = el.placeholder; el.placeholder = (lg === 'bn' && BNP[el.dataset.ph]) || el.dataset.ph; });
-  trBusy = false;
-}
-new MutationObserver(m => { if (lg === 'bn' && !trBusy && m.some(x => { const el = x.target.nodeType === 3 ? x.target.parentNode : x.target; return el && el.closest && !el.closest('.tagl') && !el.closest('#flist'); })) requestAnimationFrame(() => tr(document.body)); }).observe(document.body, { childList: true, subtree: true, characterData: true });
-function setLang(l) { lg = l; store.set('gz_lg', l); document.documentElement.lang = l; document.querySelectorAll('[data-lg]').forEach(b => b.classList.toggle('on', b.dataset.lg === l)); tr(document.body); }
-document.addEventListener('click', e => { const b = e.target.closest('[data-lg]'); if (b) setLang(b.dataset.lg); });
-setLang(lg);
-
-/* ===== Start ===== */
-{ const t = store.get('gm_token'); if (t) connect(t); else if (!navigator.onLine) offlineView(); }
-/* নতুন ফিচার: gh('/repos/...') কল লিখে একটা বাটনের সাথে জুড়ুন। */
-</script>
-</body>
-  </html>
+const BN = { 'What is this?': 'এটা কী?', 'github-zip-up is a simple web tool to upload ZIP files to GitHub and manage your repositories from your phone or browser. No git commands, no installs.': 'github-zip-up একটা সহজ ওয়েব টুল। ফোন বা ব্রাউজার থেকেই GitHub-এ ZIP ফাইল আপলোড করা ও repo পরিচালনা করা যায়। কোনো git কমান্ড বা ইনস্টল লাগে না।', '📦 Upload a ZIP and it unpacks straight into your repo': '📦 ZIP দিলে সরাসরি repo-তে খুলে বসে যায়', '⚡ Fast uploads that resume by themselves if your internet drops': '⚡ দ্রুত আপলোড, নেট গেলে নিজে থেকে আবার চলে', '🖼️ Edit, rename, delete files, upload images and whole folders': '🖼️ ফাইল এডিট, নাম বদল, ডিলিট, ছবি ও পুরো ফোল্ডার আপলোড', '🔐 Your token never leaves your browser': '🔐 আপনার টোকেন ব্রাউজারের বাইরে যায় না', 'Access token': 'অ্যাক্সেস টোকেন', '🔑 Create Token ↗': '🔑 টোকেন তৈরি করুন ↗', '🚀 Log in now': '🚀 লগ ইন নাও', '🔄 Reload': '🔄 রিলোড', '⏳ Uploading…': '⏳ আপলোড হচ্ছে…', '⏳ Reading ZIP…': '⏳ ZIP পড়া হচ্ছে…', 'Create token': 'টোকেন তৈরি করুন', '🔑 Please create a token first, then paste it above.': '🔑 আগে টোকেন তৈরি করুন, তারপর ওপরে পেস্ট করুন।', 'Paste it above': 'ওপরে পেস্ট করুন', 'Push files': 'ফাইল পাঠান', '🔐 Your login is saved only in this browser, so you log in once. Log out to remove it.': '🔐 লগ ইন শুধু এই ব্রাউজারে সেভ থাকে, একবারই লগ ইন করতে হবে। লগ আউট করলে মুছে যায়।', '🐙 Connect with GitHub': '🐙 GitHub দিয়ে কানেক্ট', '🔑 Use a token': '🔑 টোকেন দিয়ে', 'Continue with GitHub': 'GitHub দিয়ে চালিয়ে যান', '✅ No token needed. You will go to GitHub, press Authorize once, and come straight back here, logged in.': '✅ টোকেন লাগবে না। GitHub-এ গিয়ে একবার Authorize চাপুন, তারপর সরাসরি এখানে ফিরে এসে লগ ইন হয়ে যাবেন।', 'Tap Continue': 'Continue চাপুন', 'Authorize on GitHub': 'GitHub-এ Authorize', '↻ Refresh':
