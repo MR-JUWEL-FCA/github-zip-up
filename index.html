@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#030a1c">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Mono:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Space+Mono:wght@400;700&family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 /* ONE fixed theme: red + hacker. No theme switching. */
 :root{--fg:#e6f4ff;--mut:#7fa3c7;--card:rgba(255,255,255,.06);--ac:#38bdf8;--ac2:#bae6fd;--vi:#1e40af;--dng:#fb923c;--ok:#4ade80;--bd:color-mix(in srgb,var(--ac) 30%,transparent)}
@@ -351,7 +351,6 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
 </div>
 <div id="status" class="hide"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 /* ===== "Connect with GitHub" setup (no-token login) =====
    1) GitHub → Settings → Developer settings → OAuth Apps → New OAuth App
@@ -382,6 +381,17 @@ const ago = d => { const s = (Date.now() - new Date(d)) / 1000; return s < 60 ? 
 const store = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 /* file size always in MB (e.g. 12.34 MB) */
 const mb = n => Math.max(0.01, n / 1048576).toFixed(2) + ' MB';
+/* ZIP library loads only when needed, so a slow CDN can never freeze the page */
+async function needZip() {
+  if (window.JSZip) return;
+  for (const u of ['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js', 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js']) {
+    try {
+      await new Promise((ok, no) => { const t = setTimeout(no, 12000), e = document.createElement('script'); e.src = u; e.onload = () => { clearTimeout(t); ok(); }; e.onerror = () => { clearTimeout(t); no(); }; document.head.appendChild(e); });
+      if (window.JSZip) return;
+    } catch (e) {}
+  }
+  throw new Error('Could not load the ZIP tool. Check your internet or VPN and try again.');
+}
 
 function recUndo(b, a, m) { store.set('gz_undo', JSON.stringify({ repo, branch, before: b, after: a, msg: m })); }
 async function gh(url, opt = {}) {
@@ -924,7 +934,7 @@ $('upGo').onclick = async () => {
   /* open the ZIP now (only when Upload is pressed) */
   if (pend.file && !pend.zip) {
     reading = true; show('prog'); $('flist').innerHTML = ''; $('upGo').disabled = true; $('upGo').textContent = '⏳ Reading ZIP…'; prog(0, 'Reading ZIP…');
-    try { pend.zip = await JSZip.loadAsync(pend.file); }
+    try { await needZip(); pend.zip = await JSZip.loadAsync(pend.file); }
     catch (e) {
       reading = false; $('upGo').disabled = false; $('upGo').textContent = '⬆ Upload ZIP now'; show('prog', false);
       return say('Could not open this ZIP: ' + (e && e.message ? e.message : 'not enough memory') + '. Try a smaller ZIP or close other apps.', true);
@@ -984,7 +994,7 @@ async function dlZip(prefix, name) {
     if (!fs.length) return say('Nothing to download', true);
     const total = fs.reduce((a, x) => a + (x.size || 0), 0);
     if (total > 80e6 && !confirm('This is about ' + (total / 1e6).toFixed(0) + ' MB. A phone may run out of memory. Continue?')) return;
-    const z = new JSZip(); let i = 0, d = 0;
+    await needZip(); const z = new JSZip(); let i = 0, d = 0;
     await Promise.all(Array.from({ length: 5 }, async () => {
       while (i < fs.length) { const f = fs[i++], b = await retry(() => gh(`/repos/${repo}/git/blobs/${f.sha}`)); z.file(prefix ? f.path.slice(prefix.length + 1) : f.path, b.content.replace(/\n/g, ''), { base64: true }); say(`Packing ${++d} / ${fs.length}…`); }
     }));
@@ -1131,4 +1141,4 @@ addEventListener('online', () => { if (token && !$('off').classList.contains('hi
 let dip = null; addEventListener('beforeinstallprompt', e => { e.preventDefault(); dip = e; show('inst'); });
 $('inst').onclick = () => { if (dip) { dip.prompt(); dip = null; show('inst', false); } };
 if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-const BN = { 'What is this?': 'এটা কী?', 'github-zip-up is a simple web tool to upload ZIP files to GitHub and manage your repositories from your phone or browser. No git commands, no installs.': 'github-zip-up একটা সহজ ওয়েব টুল। ফোন বা ব্রাউজার থেকেই GitHub-এ ZIP ফাইল আপলোড করা ও repo পরিচালনা করা যায়। কোনো git কমান্ড বা ইনস্টল লাগে না।', '📦 Upload a ZIP and it unpacks straight into your repo': '📦 ZIP দিলে সরাসরি repo-তে খুলে বসে যায়', '⚡ Fast uploads that resume by themselves if your internet drops': '⚡ দ্রুত আপলোড, নেট গেলে নিজে থেকে আবার চলে', '🖼️ Edit, rename, delete files, upload images and whole folders': '🖼️ ফাইল এডিট, নাম বদল, ডিলিট, ছবি ও পুরো ফোল্ডার আপলোড', '🔐 Your token never leaves your browser': '🔐 আপনার টোকেন ব্রাউজারের বাইরে যায় না', 'Access token': 'অ্যাক্সেস টোকেন', '🔑 Create Token ↗': '🔑 টোকেন তৈরি করুন ↗', '🚀 Log in now': '🚀 লগ ইন নাও', '🔄 Reload': '🔄 রিলোড', '⏳ Uploading…': '⏳ আপলোড হচ্ছে…', '⏳ Reading ZIP…': '⏳ ZIP পড়া হচ্ছে…', 'Create token': 'টোকেন তৈরি করুন', '🔑 Please create a token first, then paste it above.': '🔑 আগে টোকেন তৈরি করুন, তারপর ওপরে পেস্ট করুন।', 'Paste it above': 'ওপরে পেস্ট করুন', 'Push files': 'ফাইল পাঠান', '🔐 Your login is saved only in this browser, so you log in once. Log out to remove it.': '🔐 লগ ইন শুধু এই ব্রাউজারে সেভ থাকে, একবারই লগ ইন করতে হবে। লগ আউট করলে মুছে যায়।', '🐙 Connect with GitHub': '🐙 GitHub দিয়ে কানেক্ট', '🔑 Use a token': '🔑 টোকেন দিয়ে', 'Continue with GitHub': 'GitHub দিয়ে চালিয়ে যান', '✅ No token needed. You will go to GitHub, press Authorize once, and come straight back here, logged in.': '✅ টোকেন লাগবে না। GitHub-এ গিয়ে একবার Authorize চাপুন, তারপর সরাসরি এখানে ফিরে এসে লগ ইন হয়ে যাবেন।', 'Tap Continue': 'Continue চাপুন', 'Authorize on GitHub': 'GitHub-এ Authorize', '↻ Refresh':
+const BN = { 'What is this?': 'এটা কী?', 'github-zip-up is a simple web tool to upload ZIP files to GitHub and manage your repositories from your phone or browser. No git commands, no installs.': 'github-zip-up একটা সহজ ওয়েব টুল। ফোন বা ব্রাউজার থেকেই GitHub-এ ZIP ফাইল আপলোড করা ও repo পরিচালনা করা যায়। কোনো git কমান্ড বা ইনস্টল লাগে না।', '📦 Upload a ZIP and it unpacks straight into your repo': '📦 ZIP দিলে সরাসরি repo-তে খুলে বসে যায়', '⚡ Fast uploads that resume by themselves if your internet drops': '⚡ দ্রুত আপলোড, নেট গেলে নিজে থেকে আবার চলে', '🖼️ Edit, rename, delete files, upload images and whole folders': '🖼️ ফাইল এডিট, নাম বদল, ডিলিট, ছবি ও পুরো ফোল্ডার আপলোড', '🔐 Your token never leaves your browser': '🔐 আপনার টোকেন ব্রাউজারের বাইরে যায় না', 'Access token': 'অ্যাক্সেস টোকেন', '🔑 Create Token ↗': '🔑 টোকেন তৈরি করুন ↗', '🚀 Log in now': '🚀 লগ ইন নাও', '🔄 Reload': '🔄 রিলোড', '⏳ Uploading…': '⏳ আপলোড হচ্ছে…', '⏳ Reading ZIP…': '⏳ ZIP পড়া হচ্ছে…', 'Create token': 'টোকেন তৈরি করুন', '🔑 Please create a token first, then paste it above.': '🔑 আগে টোকেন তৈরি করুন, তারপর ওপরে পেস্ট করুন।', 'Past
