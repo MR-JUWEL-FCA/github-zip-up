@@ -41,7 +41,7 @@ function recUndo(b, a, m) { store.set('gz_undo', JSON.stringify({ repo, branch, 
 async function gh(url, opt = {}) {
   const r = await fetch(url.startsWith('http') ? url : API + url, { ...opt, cache: 'no-store', headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' } });
   if (r.status === 401 && token) { store.set('gm_token', ''); say('Login ended (revoked or suspended). Please connect again.', true); setTimeout(() => location.reload(), 2200); }
-  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error(e.message || 'Request failed (' + r.status + ')'); }
+  if (!r.ok) { const e = await r.json().catch(() => ({})); throw new Error((e.message || 'Request failed (' + r.status + ')') + ' [' + (opt.method || 'GET') + ' ' + String(url).replace(API, '').replace(/^\/repos\/[^/]+\/[^/]+/, '').split('?')[0] + ']'); }
   return r.status === 204 ? null : r.json();
 }
 let st;
@@ -471,8 +471,17 @@ async function upload(items, o) {
       const b = queue; queue = []; pb = 0; q++;
       chain = chain.then(async () => {
         if (cancel || fail) return;
-        const t = await retry(() => gh(`/repos/${repo}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: tsha, tree: b.map(x => x.e) }) }));
-        tsha = t.sha; b.forEach(x => mark(x.row, 'ok')); okc += b.length; tick();
+        const post = ents => gh(`/repos/${repo}/git/trees`, { method: 'POST', body: JSON.stringify({ base_tree: tsha, tree: ents }) });
+        const drop = (x, err) => { if (bad.length >= 8) throw err; mark(x.row, 'er'); x.it.exp = null; x.it.kind === 'new' ? add-- : upd--; bad.push(x.e.path + ' (' + err.message.replace(/ \[.*\]$/, '') + ')'); };
+        const put = async (grp, first) => {
+          try { const t = first ? await retry(() => post(grp.map(x => x.e))) : await post(grp.map(x => x.e)); tsha = t.sha; grp.forEach(x => { mark(x.row, 'ok'); okc++; }); }
+          catch (e) {
+            if (!/Not Found|Invalid|Validation|malformed|BadObject|path/i.test(e.message)) throw e;
+            if (grp.length === 1) return drop(grp[0], e);
+            const h = grp.length >> 1; await put(grp.slice(0, h)); await put(grp.slice(h));
+          }
+        };
+        await put(b, true); tick();
       }).catch(e => { fail = fail || e; }).then(() => { q--; });
     };
     const work = async () => {
@@ -485,8 +494,13 @@ async function upload(items, o) {
           else if (have[p] !== undefined && (!o.over || have[p] === sh)) { if (have[p] !== sh) it.exp = null; skip++; mark(row, 'sk'); tick(); }
           else {
             const txt = u.length && u.length < 7e5 ? asText(u) : null;
-            if (txt !== null) { queue.push({ e: { path: p, mode: '100644', type: 'blob', content: txt }, row }); pb += txt.length; }
-            else { const b = await retry(() => gh(`/repos/${repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: b64(u), encoding: 'base64' }) })); queue.push({ e: { path: p, mode: '100644', type: 'blob', sha: b.sha }, row }); }
+            if (txt !== null) { queue.push({ e: { path: p, mode: '100644', type: 'blob', content: txt }, row, it }); pb += txt.length; }
+            else {
+              let b;
+              try { b = await retry(() => gh(`/repos/${repo}/git/blobs`, { method: 'POST', body: JSON.stringify({ content: b64(u), encoding: 'base64' }) })); }
+              catch (e2) { if (/Not Found|Invalid|Validation/i.test(e2.message) && bad.length < 8) { it.exp = null; bad.push(p + ' (' + e2.message.replace(/ \[.*\]$/, '') + ')'); mark(row, 'er'); continue; } throw e2; }
+              queue.push({ e: { path: p, mode: '100644', type: 'blob', sha: b.sha }, row, it });
+            }
             it.kind === 'new' ? add++ : upd++;
             if (pb > 1e6 || queue.length >= 60) { flush(); if (q >= 3) await chain; }
           }
@@ -496,7 +510,7 @@ async function upload(items, o) {
     await Promise.all(Array.from({ length: Math.min(6, n) }, work));
     flush(); await chain; if (fail) throw fail;
     if (cancel) say('Stopped. Nothing was committed.', true);
-    else if (!add && !upd) say('Nothing new: everything is already there');
+    else if (!add && !upd) say(bad.length ? 'Nothing could be uploaded. See the list.' : 'Nothing new: everything is already there');
     else {
       prog(100, 'Saving commit…');
       const c = await retry(() => gh(`/repos/${repo}/git/commits`, { method: 'POST', body: JSON.stringify({ message: o.msg, tree: tsha, parents: [head] }) }));
