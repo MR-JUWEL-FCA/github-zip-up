@@ -403,11 +403,15 @@ async function commitTree(entries, message, rec = true) {
 
 /* ===== Fast resumable upload ===== */
 async function retry(fn) {
+  /* GitHub's git API can answer "Not Found" for a second or two right after it created something. For those calls, wait and ask again. */
+  const lag = /\/git\/(trees|commits|refs?|blobs)/.test(String(fn));
   for (let i = 0; ; i++) {
     try { return await fn(); } catch (e) {
-      if (/Bad credentials|Not Found|Validation|too large|fast.forward/i.test(e.message) || i >= 5 || cancel) throw e;
+      const m = e.message || '';
+      const late = lag && i < 5 && !cancel && /Not Found|Invalid tree|BadObject|does not exist|GitRPC|Server Error|Bad Gateway|Service Unavailable|Gateway Time/i.test(m);
+      if (!late && (/Bad credentials|Not Found|Validation|too large|fast.forward/i.test(m) || i >= 5 || cancel)) throw e;
       if (!navigator.onLine) await new Promise(r => addEventListener('online', r, { once: true }));
-      await sleep(1000 * 2 ** i);
+      await sleep(late ? 800 * (i + 1) : 1000 * 2 ** i);
     }
   }
 }
@@ -449,7 +453,7 @@ function plan(items, have, o, pre) {
 
 async function upload(items, o) {
   busy = true; cancel = false; show('prog'); $('upGo').disabled = true; $('upGo').textContent = '⏳ Uploading…'; $('upCancel').textContent = 'Stop'; $('flist').innerHTML = '';
-  const pre = o.tp ? o.tp + '/' : ''; let hold = false;
+  const pre = o.tp ? o.tp + '/' : ''; let hold = false, failed = null, committed = false;
   try {
     prog(0, 'Checking what is already there…');
     const ref = await retry(() => gh(`/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`)), head = ref.object.sha;
@@ -497,7 +501,7 @@ async function upload(items, o) {
       prog(100, 'Saving commit…');
       const c = await retry(() => gh(`/repos/${repo}/git/commits`, { method: 'POST', body: JSON.stringify({ message: o.msg, tree: tsha, parents: [head] }) }));
       await retry(() => gh(`/repos/${repo}/git/refs/heads/${encodeURIComponent(branch)}`, { method: 'PATCH', body: JSON.stringify({ sha: c.sha }) })); tc = null;
-      recUndo(head, c.sha, o.msg); logUp(o.msg, add + upd, skip); say(`✅ ${add} new · ${upd} updated` + (skip ? ` · ${skip} skipped` : ''));
+      committed = true; recUndo(head, c.sha, o.msg); logUp(o.msg, add + upd, skip); say(`✅ ${add} new · ${upd} updated` + (skip ? ` · ${skip} skipped` : ''));
     }
     /* ===== Zero-miss check: compare every file with the real branch, re-send anything missing ===== */
     if (!cancel) {
@@ -527,9 +531,11 @@ async function upload(items, o) {
         prog(100, `⚠️ ${probs.length} file(s) have a problem`); say(`⚠️ ${probs.length} file(s) have a problem. See the list.`, true);
       } else say(vtrunc ? '✅ Pushed (repo too big for the full check)' : `✅ Verified: all ${need.length} files are in the repo` + (dupN ? ` · ${dupN} duplicate name(s) merged` : ''));
     }
-  } catch (e) { say(/empty/i.test(e.message) ? 'Repository is empty: create a file first.' : e.message, true); }
+  } catch (e) { failed = /empty/i.test(e.message) ? 'Repository is empty: create a file first.' : e.message; say(failed, true); document.querySelectorAll('#flist .wip').forEach(r => mark(r, 'er')); }
   busy = false; pend = null; upDone = true;
-  if (!hold) prog(100, '✅ Done! Press Reload');
+  if (failed) prog(100, committed ? '⚠️ Uploaded, but the final check stopped: ' + failed + '. Press Reload and look at your files.' : '❌ Upload failed: ' + failed + '. Nothing was changed. Close and try again.');
+  else if (cancel) prog(100, '⏹ Stopped. Nothing was changed.');
+  else if (!hold) prog(100, '✅ Done! Press Reload');
   /* the footer is always visible now, so Reload shows as soon as the upload ends */
   $('upGo').disabled = false; $('upGo').textContent = '🔄 Reload'; $('upCancel').textContent = 'Close';
 }
