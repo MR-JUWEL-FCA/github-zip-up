@@ -5,7 +5,7 @@
 <script>
 /* v5 safety net: runs before everything else and does not depend on the main script */
 (function () {
-  var V = 'v8'; window.__V = V;
+  var V = 'v9'; window.__V = V;
   function box(m) { try { var d = document.getElementById('dbg'); if (!d) { d = document.createElement('div'); d.id = 'dbg'; d.style.cssText = 'position:fixed;left:8px;right:8px;top:8px;z-index:99999;background:#7c2d12;color:#fff;border:1px solid #fb923c;border-radius:10px;padding:10px 12px;font:12px/1.5 monospace;white-space:pre-wrap;word-break:break-word'; (document.body || document.documentElement).appendChild(d); } d.textContent += m + '\n'; } catch (e) {} }
   window.__box = box;
   addEventListener('error', function (e) { box('JS error: ' + (e.message || '') + ' (line ' + (e.lineno || '?') + ')'); });
@@ -402,6 +402,6 @@ body,button,input,textarea,select{font-family:"Space Mono","Hind Siliguri",monos
 <div id="status" class="hide"></div>
 
 <div id="endmark"></div>
-<script src="app.js?v=8" defer onload="window.__appLoaded=1" onerror="__box('app.js could not be loaded. Upload app.js into the same folder as index.html.')"></script>
+<script src="app.js?v=9" defer onload="window.__appLoaded=1" onerror="__box('app.js could not be loaded. Upload app.js into the same folder as index.html.')"></script>
 </body>
 </html>
